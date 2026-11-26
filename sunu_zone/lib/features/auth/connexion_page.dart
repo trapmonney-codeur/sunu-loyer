@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sunu_zone/features/home/widgets/bouton_chargement.dart';
+import 'package:sunu_zone/features/home/widgets/bouton_google.dart';
 import 'package:sunu_zone/features/home/widgets/champ_password.dart';
 import 'package:sunu_zone/features/home/widgets/champ_telephone.dart';
 import '../../core/utils/validators.dart';
@@ -115,6 +116,10 @@ class _ConnexionPageState extends State<ConnexionPage> {
                   enChargement: _enChargement,
                   onPressed: _seConnecter,
                 ),
+                const SizedBox(height: 16),
+                const SeparateurOu(),
+                const SizedBox(height: 16),
+                const BoutonGoogle(),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

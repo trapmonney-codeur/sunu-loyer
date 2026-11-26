@@ -3,6 +3,7 @@ import 'package:sunu_zone/core/constants/types_logement.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sunu_zone/features/home/widgets/bouton_chargement.dart';
+import 'package:sunu_zone/features/profile_page/modifier_profil_page.dart';
 import 'package:sunu_zone/models/annonces.dart';
 import '../../core/utils/validators.dart';
 import '../../data/depots.dart';
@@ -61,6 +62,17 @@ class _PublierAnnoncePageState extends State<PublierAnnoncePage> {
     final utilisateur = authService.utilisateurCourant;
     if (utilisateur == null) {
       _afficherMessage('Connectez-vous pour publier une annonce.');
+      return;
+    }
+    if (!utilisateur.aUnTelephone) {
+      _afficherMessage(
+        'Ajoutez votre numéro de téléphone pour publier une annonce.',
+      );
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ModifierProfilPage(utilisateur: utilisateur),
+        ),
+      );
       return;
     }
 

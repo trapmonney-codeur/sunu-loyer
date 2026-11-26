@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:sunu_zone/models/annonces.dart';
 import 'annonce_repository.dart';
 import 'firestore_mapping.dart';
+import 'firestore_lots.dart';
 
 class FirestoreAnnonceRepository implements AnnonceRepository {
   FirestoreAnnonceRepository({FirebaseFirestore? firestore})
@@ -11,6 +12,26 @@ class FirestoreAnnonceRepository implements AnnonceRepository {
 
   CollectionReference<Map<String, dynamic>> get _collection =>
       _firestore.collection('annonces');
+
+  @override
+  Future<void> mettreAJourNomProprietaire(
+    String proprietaireId,
+    String nom,
+  ) async {
+    final annonces = await _collection
+        .where('proprietaireId', isEqualTo: proprietaireId)
+        .get();
+
+    final operations = <void Function(WriteBatch)>[];
+    for (final document in annonces.docs) {
+      if (document.data()['proprietaire'] == nom) continue;
+      operations.add(
+        (lot) => lot.update(document.reference, {'proprietaire': nom}),
+      );
+    }
+
+    await appliquerParLots(_firestore, operations);
+  }
 
   @override
   Stream<List<Annonce>> annoncesPubliees() {

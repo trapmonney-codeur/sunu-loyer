@@ -1,4 +1,4 @@
-import '../models/utilisateur.dart';
+import 'package:sunu_zone/models/utilisateur.dart';
 
 abstract class AuthService {
   /// L'utilisateur connecté à cet instant, ou null.
@@ -17,6 +17,19 @@ abstract class AuthService {
     required String telephone,
     required String motDePasse,
   });
+
+  /// Renvoie false si l'utilisateur a fermé la fenêtre Google sans choisir.
+  Future<bool> connecterAvecGoogle();
+
+  /// Réservé aux comptes « numéro + mot de passe ».
+  Future<void> changerMotDePasse({
+    required String motDePasseActuel,
+    required String nouveauMotDePasse,
+  });
+
+  /// Met à jour le nom. Le numéro n'est pris en compte que s'il n'a jamais
+  /// été renseigné (compte Google).
+  Future<void> mettreAJourProfil({required String nom, String? telephone});
 
   Future<void> seDeconnecter();
 }
