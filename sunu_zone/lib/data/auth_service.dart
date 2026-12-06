@@ -32,6 +32,13 @@ abstract class AuthService {
   Future<void> mettreAJourProfil({required String nom, String? telephone});
 
   Future<void> seDeconnecter();
+
+  /// Prouve à nouveau l'identité avant une opération sensible : mot de passe
+  /// pour un compte « numéro », fenêtre Google pour un compte Google.
+  Future<void> reauthentifier({String? motDePasse});
+
+  /// Supprime le profil puis le compte. À appeler après [reauthentifier].
+  Future<void> supprimerCompte();
 }
 
 /// Erreur d'authentification avec un message prêt à afficher.

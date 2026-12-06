@@ -42,6 +42,13 @@ class FirestoreAnnonceRepository implements AnnonceRepository {
   }
 
   @override
+  Future<Annonce?> annonce(String id) async {
+    final document = await _collection.doc(id).get();
+    if (!document.exists) return null;
+    return annonceDepuisDocument(document);
+  }
+
+  @override
   Stream<List<Annonce>> annoncesDuProprietaire(String proprietaireId) {
     return _collection
         .where('proprietaireId', isEqualTo: proprietaireId)
@@ -73,4 +80,18 @@ class FirestoreAnnonceRepository implements AnnonceRepository {
 
   @override
   Future<void> supprimer(String id) => _collection.doc(id).delete();
+
+  @override
+  Future<void> supprimerAnnoncesDuProprietaire(String proprietaireId) async {
+    final annonces = await _collection
+        .where('proprietaireId', isEqualTo: proprietaireId)
+        .get();
+
+    final operations = <void Function(WriteBatch)>[];
+    for (final document in annonces.docs) {
+      operations.add((lot) => lot.delete(document.reference));
+    }
+
+    await appliquerParLots(_firestore, operations);
+  }
 }

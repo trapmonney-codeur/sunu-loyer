@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:sunu_zone/annonce_detail/annonce_detail.dart';
+import 'package:sunu_zone/core/constants/contact.dart';
 import 'package:sunu_zone/features/home/widgets/annonce_proprietaire_card.dart';
 import 'package:sunu_zone/features/home/widgets/etat_vide.dart';
 import 'package:sunu_zone/features/home/widgets/invitation_connexion.dart';
 import 'package:sunu_zone/features/publier_annonce/publier_annonce_page.dart';
 import 'package:sunu_zone/models/annonces.dart';
+import 'package:sunu_zone/models/moderation.dart';
 import '../../data/depots.dart';
 import '../../models/utilisateur.dart';
 
@@ -63,6 +65,8 @@ class _MesAnnoncesConnecte extends StatefulWidget {
 }
 
 class _MesAnnoncesConnecteState extends State<_MesAnnoncesConnecte> {
+  late final Stream<ProprietaireBloque?> _blocage = moderationRepository
+      .blocageDe(widget.utilisateur.id);
   late final Stream<List<Annonce>> _flux = annonceRepository
       .annoncesDuProprietaire(widget.utilisateur.id);
 
@@ -125,7 +129,24 @@ class _MesAnnoncesConnecteState extends State<_MesAnnoncesConnecte> {
     );
   }
 
-  void _surAction(Annonce annonce, ActionAnnonce action) {
+  void _surAction(
+    Annonce annonce,
+    ActionAnnonce action, {
+    required bool bloque,
+  }) {
+    // Un compte bloqué ne peut que supprimer ses annonces.
+    if (bloque && action != ActionAnnonce.supprimer) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Votre compte est suspendu : vous ne pouvez plus '
+            'modifier vos annonces.',
+          ),
+        ),
+      );
+      return;
+    }
+
     switch (action) {
       case ActionAnnonce.modifier:
         _ouvrir(PublierAnnoncePage(annonceAModifier: annonce));
@@ -150,52 +171,136 @@ class _MesAnnoncesConnecteState extends State<_MesAnnoncesConnecte> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mes annonces')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _ouvrir(const PublierAnnoncePage()),
-        icon: const Icon(Icons.add),
-        label: const Text('Publier'),
+    return StreamBuilder<ProprietaireBloque?>(
+      stream: _blocage,
+      builder: (context, snapshotBlocage) {
+        final blocage = snapshotBlocage.data;
+
+        return Scaffold(
+          appBar: AppBar(title: const Text('Mes annonces')),
+          floatingActionButton: blocage != null
+              ? null
+              : FloatingActionButton.extended(
+                  onPressed: () => _ouvrir(const PublierAnnoncePage()),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Publier'),
+                ),
+          body: Column(
+            children: [
+              if (blocage != null) _BandeauSuspension(motif: blocage.motif),
+              Expanded(
+                child: StreamBuilder<List<Annonce>>(
+                  stream: _flux,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      debugPrint('Erreur Firestore : ${snapshot.error}');
+                      return const EtatVide(
+                        icone: Icons.cloud_off_outlined,
+                        titre: 'Impossible de charger vos annonces',
+                        message:
+                            'Vérifiez votre connexion, '
+                            'puis réessayez plus tard.',
+                      );
+                    }
+
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    final annonces = snapshot.data!;
+                    if (annonces.isEmpty) {
+                      return const EtatVide(
+                        icone: Icons.add_home_work_outlined,
+                        titre: "Vous n'avez pas encore d'annonce",
+                        message: 'Touchez « Publier » pour créer la première.',
+                      );
+                    }
+
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                      itemCount: annonces.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final annonce = annonces[index];
+                        return AnnonceProprietaireCard(
+                          annonce: annonce,
+                          onOuvrir: () =>
+                              _ouvrir(AnnonceDetailPage(annonce: annonce)),
+                          onAction: (action) => _surAction(
+                            annonce,
+                            action,
+                            bloque: blocage != null,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Bandeau affiché au propriétaire dont le compte a été bloqué.
+class _BandeauSuspension extends StatelessWidget {
+  const _BandeauSuspension({required this.motif});
+
+  final String motif;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final couleurs = theme.colorScheme;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: couleurs.errorContainer,
+        borderRadius: BorderRadius.circular(12),
       ),
-      body: StreamBuilder<List<Annonce>>(
-        stream: _flux,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            debugPrint('Erreur Firestore : ${snapshot.error}');
-            return const EtatVide(
-              icone: Icons.cloud_off_outlined,
-              titre: 'Impossible de charger vos annonces',
-              message: 'Vérifiez votre connexion, puis réessayez plus tard.',
-            );
-          }
-
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final annonces = snapshot.data!;
-          if (annonces.isEmpty) {
-            return const EtatVide(
-              icone: Icons.add_home_work_outlined,
-              titre: "Vous n'avez pas encore d'annonce",
-              message: 'Touchez « Publier » pour créer la première.',
-            );
-          }
-
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            itemCount: annonces.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final annonce = annonces[index];
-              return AnnonceProprietaireCard(
-                annonce: annonce,
-                onOuvrir: () => _ouvrir(AnnonceDetailPage(annonce: annonce)),
-                onAction: (action) => _surAction(annonce, action),
-              );
-            },
-          );
-        },
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.block, color: couleurs.onErrorContainer),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Votre compte est suspendu',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: couleurs.onErrorContainer,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Motif : $motif',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: couleurs.onErrorContainer,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  "Vous ne pouvez plus publier ni modifier d'annonce. "
+                  "Pour contester cette décision, contactez l'administration : "
+                  '$contactAdministration.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: couleurs.onErrorContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

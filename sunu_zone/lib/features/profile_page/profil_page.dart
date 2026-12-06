@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sunu_zone/core/utils/formatters.dart';
 import 'package:sunu_zone/data/depots.dart';
 import 'package:sunu_zone/features/home/widgets/invitation_connexion.dart';
+import 'package:sunu_zone/features/profile_page/supprimer_compte_page.dart';
 import 'package:sunu_zone/models/utilisateur.dart';
 import 'changer_mot_de_passe_page.dart';
 import 'modifier_profil_page.dart';
@@ -171,6 +172,14 @@ class _ProfilPageState extends State<ProfilPage> {
           onPressed: () => authService.seDeconnecter(),
           icon: const Icon(Icons.logout),
           label: const Text('Se déconnecter'),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () =>
+              _ouvrir(SupprimerComptePage(utilisateur: utilisateur)),
+          icon: const Icon(Icons.delete_forever_outlined),
+          label: const Text('Supprimer mon compte'),
+          style: TextButton.styleFrom(foregroundColor: couleurs.error),
         ),
       ],
     );

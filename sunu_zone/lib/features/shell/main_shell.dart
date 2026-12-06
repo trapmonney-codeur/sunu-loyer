@@ -100,17 +100,14 @@ class _NavigationState extends State<_Navigation> {
 
   void _suivreAnnoncesEnAttente() {
     _abonnementAttente?.cancel();
-    _abonnementAttente = adminRepository
-        .annoncesEnAttente()
-        .map((annonces) => annonces.length)
-        .listen(
-          (nombre) {
-            if (mounted) setState(() => _nbEnAttente = nombre);
-          },
-          onError: (Object erreur) {
-            debugPrint('Annonces en attente : $erreur');
-          },
-        );
+    _abonnementAttente = adminRepository.nombreATraiter().listen(
+      (nombre) {
+        if (mounted) setState(() => _nbEnAttente = nombre);
+      },
+      onError: (Object erreur) {
+        debugPrint('Éléments à traiter : $erreur');
+      },
+    );
   }
 
   void _arreterSuivi() {

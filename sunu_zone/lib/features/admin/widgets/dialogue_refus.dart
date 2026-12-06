@@ -1,29 +1,61 @@
 import 'package:flutter/material.dart';
 
-/// Ouvre la boîte de dialogue et renvoie le motif saisi (null si annulé).
-Future<String?> demanderMotifRefus(BuildContext context) {
+/// Ouvre une boîte de dialogue qui demande un motif (5 caractères minimum).
+/// Renvoie le motif saisi, ou null si l'administrateur annule.
+Future<String?> demanderMotif(
+  BuildContext context, {
+  required String titre,
+  required String explication,
+  required String libelleAction,
+  required List<String> suggestions,
+}) {
   return showDialog<String>(
     context: context,
-    builder: (_) => const _DialogueRefus(),
+    builder: (_) => _DialogueMotif(
+      titre: titre,
+      explication: explication,
+      libelleAction: libelleAction,
+      suggestions: suggestions,
+    ),
   );
 }
 
-class _DialogueRefus extends StatefulWidget {
-  const _DialogueRefus();
-
-  @override
-  State<_DialogueRefus> createState() => _DialogueRefusState();
+/// Le cas d'origine : refuser une annonce en attente.
+Future<String?> demanderMotifRefus(BuildContext context) {
+  return demanderMotif(
+    context,
+    titre: "Refuser l'annonce",
+    explication:
+        'Le propriétaire verra ce motif et pourra corriger son annonce.',
+    libelleAction: 'Refuser',
+    suggestions: const [
+      'Photos non conformes',
+      'Informations incomplètes',
+      'Prix incohérent',
+      'Annonce en double',
+      'Contenu inapproprié',
+    ],
+  );
 }
 
-class _DialogueRefusState extends State<_DialogueRefus> {
-  static const _suggestions = [
-    'Photos non conformes',
-    'Informations incomplètes',
-    'Prix incohérent',
-    'Annonce en double',
-    'Contenu inapproprié',
-  ];
+class _DialogueMotif extends StatefulWidget {
+  const _DialogueMotif({
+    required this.titre,
+    required this.explication,
+    required this.libelleAction,
+    required this.suggestions,
+  });
 
+  final String titre;
+  final String explication;
+  final String libelleAction;
+  final List<String> suggestions;
+
+  @override
+  State<_DialogueMotif> createState() => _DialogueMotifState();
+}
+
+class _DialogueMotifState extends State<_DialogueMotif> {
   final _controller = TextEditingController();
   String? _erreur;
 
@@ -45,20 +77,18 @@ class _DialogueRefusState extends State<_DialogueRefus> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text("Refuser l'annonce"),
+      title: Text(widget.titre),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Le propriétaire verra ce motif et pourra corriger son annonce.',
-            ),
+            Text(widget.explication),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 4,
-              children: _suggestions
+              children: widget.suggestions
                   .map(
                     (suggestion) => ActionChip(
                       label: Text(suggestion),
@@ -78,7 +108,7 @@ class _DialogueRefusState extends State<_DialogueRefus> {
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                labelText: 'Motif du refus',
+                labelText: 'Motif',
                 errorText: _erreur,
                 border: const OutlineInputBorder(),
               ),
@@ -91,7 +121,7 @@ class _DialogueRefusState extends State<_DialogueRefus> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Annuler'),
         ),
-        FilledButton(onPressed: _confirmer, child: const Text('Refuser')),
+        FilledButton(onPressed: _confirmer, child: Text(widget.libelleAction)),
       ],
     );
   }

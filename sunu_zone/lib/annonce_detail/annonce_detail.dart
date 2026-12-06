@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:sunu_zone/features/home/widgets/bouton_bloquer_admin.dart';
+import 'package:sunu_zone/features/home/widgets/bouton_signaler.dart';
 import 'package:sunu_zone/features/home/widgets/galerie_photos.dart';
 import '../../models/annonces.dart';
 
@@ -136,9 +138,17 @@ class AnnonceDetailPage extends StatelessWidget {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: IconButton.filledTonal(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back),
+              child: Row(
+                children: [
+                  IconButton.filledTonal(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  const Spacer(),
+                  BoutonBloquerAdmin(annonce: annonce),
+                  const SizedBox(width: 8),
+                  BoutonSignaler(annonce: annonce),
+                ],
               ),
             ),
           ),

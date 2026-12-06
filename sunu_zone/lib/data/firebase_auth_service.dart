@@ -239,4 +239,70 @@ class FirebaseAuthService implements AuthService {
         return 'Une erreur est survenue ($code).';
     }
   }
+
+  @override
+  Future<void> reauthentifier({String? motDePasse}) async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthException('Aucun utilisateur connecté.');
+
+    final fournisseurs = user.providerData.map((info) => info.providerId);
+
+    try {
+      if (fournisseurs.contains('password')) {
+        final email = user.email;
+        if (email == null || motDePasse == null || motDePasse.isEmpty) {
+          throw const AuthException('Saisissez votre mot de passe.');
+        }
+        await user.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: email, password: motDePasse),
+        );
+      } else if (fournisseurs.contains('google.com')) {
+        if (!kIsWeb) {
+          throw const AuthException(
+            'La confirmation Google sur téléphone sera ajoutée '
+            'avec la version mobile.',
+          );
+        }
+        await user.reauthenticateWithPopup(GoogleAuthProvider());
+      } else {
+        throw const AuthException('Mode de connexion non pris en charge.');
+      }
+    } on FirebaseAuthException catch (erreur) {
+      switch (erreur.code) {
+        case 'wrong-password':
+        case 'invalid-credential':
+          throw const AuthException('Mot de passe incorrect.');
+        case 'popup-closed-by-user':
+        case 'cancelled-popup-request':
+          throw const AuthException('Confirmation annulée.');
+        case 'user-mismatch':
+          throw const AuthException(
+            "Ce n'est pas le compte actuellement connecté.",
+          );
+        default:
+          throw AuthException(_message(erreur.code));
+      }
+    }
+  }
+
+  @override
+  Future<void> supprimerCompte() async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthException('Aucun utilisateur connecté.');
+
+    try {
+      // Le profil d'abord : il faut être connecté pour le supprimer.
+      await _profil(user.uid).delete();
+      await user.delete();
+      _courant = null;
+    } on FirebaseAuthException catch (erreur) {
+      throw AuthException(_message(erreur.code));
+    } on FirebaseException catch (erreur) {
+      throw AuthException(
+        erreur.code == 'permission-denied'
+            ? 'Suppression refusée par les règles de sécurité.'
+            : 'Impossible de supprimer le profil. Réessayez.',
+      );
+    }
+  }
 }

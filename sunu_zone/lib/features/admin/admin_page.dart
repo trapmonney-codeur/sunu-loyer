@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:sunu_zone/annonce_detail/annonce_detail.dart';
 import 'package:sunu_zone/data/depots.dart';
+import 'package:sunu_zone/features/admin/widgets/liste_bloques.dart';
+import 'package:sunu_zone/features/admin/widgets/liste_signalements.dart';
 import 'package:sunu_zone/features/home/widgets/etat_vide.dart';
 import 'package:sunu_zone/models/annonces.dart';
 import 'widgets/carte_moderation.dart';
@@ -29,23 +31,49 @@ class _AdminPageState extends State<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Administration')),
-      body: StreamBuilder<bool>(
-        stream: _estAdmin,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.data != true) {
-            return const EtatVide(
+    return StreamBuilder<bool>(
+      stream: _estAdmin,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Administration')),
+            body: const Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.data != true) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Administration')),
+            body: const EtatVide(
               icone: Icons.lock_outline,
               titre: 'Accès réservé aux administrateurs',
-            );
-          }
-          return const _FileModeration();
-        },
-      ),
+            ),
+          );
+        }
+
+        return DefaultTabController(
+          length: 3,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text('Administration'),
+              bottom: const TabBar(
+                tabs: [
+                  Tab(text: 'À valider'),
+                  Tab(text: 'Signalements'),
+                  Tab(text: 'Bloqués'),
+                ],
+              ),
+            ),
+            body: const TabBarView(
+              children: [
+                _FileModeration(),
+                ListeSignalements(),
+                ListeBloques(),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

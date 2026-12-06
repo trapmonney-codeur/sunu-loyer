@@ -21,4 +21,10 @@ abstract class AnnonceRepository {
 
   /// Met à jour le nom affiché du propriétaire sur toutes ses annonces.
   Future<void> mettreAJourNomProprietaire(String proprietaireId, String nom);
+
+  /// Lit une annonce par son identifiant, ou null si elle n'existe plus.
+  Future<Annonce?> annonce(String id);
+
+  /// Supprime toutes les annonces d'un propriétaire, quel que soit leur statut.
+  Future<void> supprimerAnnoncesDuProprietaire(String proprietaireId);
 }
